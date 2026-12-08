@@ -54,7 +54,7 @@ final class AppModel: ObservableObject {
 
     private func refreshTrust() {
         let t = AX.isTrusted(prompt: false)
-        if t != axTrusted { axTrusted = t }
+        if t != axTrusted { axTrusted = t; DebugLog.write("accessibility trusted=\(t)") }
         if t && !watcher.isRunning { watcher.start() }
         if !t && watcher.isRunning { watcher.stop() }
     }
@@ -71,9 +71,18 @@ final class AppModel: ObservableObject {
     // MARK: - Notifications
 
     private func handle(_ raw: RawBanner) {
-        guard let n = BannerParser.parse(raw, appNameForBundle: Self.appName(forBundle:)) else { return }
+        guard let n = BannerParser.parse(raw, appNameForBundle: Self.appName(forBundle:)) else {
+            DebugLog.write("parse: could not parse banner")
+            return
+        }
         let rule = enabled ? RuleMatcher.bestMatch(rules, for: n) : nil
-        if let rule { perform(rule, for: n) }
+        DebugLog.write("notification: app=\(n.appName.debugDescription) bundle=\(n.bundleID) title=\(n.title.debugDescription) body=\(n.body.debugDescription) -> rule=\(rule?.name ?? "none") enabled=\(enabled)")
+        if let rule {
+            perform(rule, for: n)
+        } else if enabled && n.title == Self.testTitle {
+            // The diagnostics test notification always chimes so setup can be verified without rules.
+            preview(soundID: "builtin:Chime")
+        }
         log.insert(LogEntry(notification: n, ruleID: rule?.id, ruleName: rule?.name), at: 0)
         if log.count > 200 { log.removeLast(log.count - 200) }
     }
@@ -177,6 +186,8 @@ final class AppModel: ObservableObject {
         guard let data = try? enc.encode(rules) else { return }
         try? data.write(to: rulesURL, options: .atomic)
     }
+
+    static let testTitle = "BellHop test"
 
     static let sampleRules: [Rule] = [
         Rule(name: "Slack", enabled: false, app: "Slack", soundID: "builtin:Marimba", volume: 0.8),
