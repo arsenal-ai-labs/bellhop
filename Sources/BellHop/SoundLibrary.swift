@@ -55,6 +55,15 @@ final class SoundLibrary: ObservableObject {
         return "custom:\(dest.deletingPathExtension().lastPathComponent)"
     }
 
+    /// Saves downloaded audio into the custom library under a readable name. Returns the new item id.
+    @discardableResult
+    func importData(_ data: Data, name: String, ext: String) throws -> String {
+        let dest = uniqueURL(for: String(name.prefix(60)), ext: ext.isEmpty ? "mp3" : ext)
+        try data.write(to: dest, options: .atomic)
+        reload()
+        return "custom:\(dest.deletingPathExtension().lastPathComponent)"
+    }
+
     func delete(_ item: SoundItem) {
         guard item.source == .custom else { return }
         try? FileManager.default.removeItem(at: item.url)

@@ -6,6 +6,13 @@ import SwiftUI
 /// Used for documentation and for checking the UI without screen-recording permission.
 @MainActor
 enum Snapshot {
+    /// `--snapshot-query <q>`: pre-run an online search in the Sounds tab snapshot.
+    static var searchQuery: String? {
+        let a = CommandLine.arguments
+        guard let i = a.firstIndex(of: "--snapshot-query"), i + 1 < a.count else { return nil }
+        return a[i + 1]
+    }
+
     static func runIfRequested() -> Bool {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count else { return false }
@@ -15,9 +22,16 @@ enum Snapshot {
         let model = AppModel.shared
         model.injectSampleLog()
 
-        // Give async UI work (e.g. shortcut list) a moment, then render.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            MainActor.assumeIsolated {
+        Task { @MainActor in
+            if let q = searchQuery {
+                let s = OnlineSoundSearch()
+                s.query = q
+                await s.search()
+                if let first = s.results.first { await s.preview(first, player: model.player) }
+                OnlineSoundSearch.snapshotInstance = s
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            do {
                 for (tab, name) in [(SettingsTab.rules, "rules"), (.sounds, "sounds"), (.activity, "activity"), (.general, "general")] {
                     model.selectedTab = tab
                     if tab == .rules { model.selectedRuleID = model.rules.dropFirst().first?.id }

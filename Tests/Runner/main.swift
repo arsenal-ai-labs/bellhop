@@ -36,7 +36,7 @@ func XCTAssertLessThanOrEqual<T: Comparable>(_ a: T, _ b: T, _ m: String = "", f
 }
 
 var ran = 0
-for cls in [RuleMatcherTests.self, BannerParserTests.self, ToneSynthTests.self] as [XCTestCase.Type] {
+for cls in [RuleMatcherTests.self, BannerParserTests.self, ToneSynthTests.self, OnlineSoundsTests.self] as [XCTestCase.Type] {
     var count: UInt32 = 0
     guard let methods = class_copyMethodList(cls, &count) else { continue }
     for i in 0..<Int(count) {

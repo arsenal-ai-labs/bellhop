@@ -216,6 +216,7 @@ struct SoundsView: View {
             .frame(minWidth: 280)
 
             Form {
+                OnlineSoundsSection()
                 Section("Import") {
                     Button("Import audio file…") { importFile() }
                     Text("MP3, WAV, AIFF, M4A or CAF.").font(.caption).foregroundStyle(.secondary)
