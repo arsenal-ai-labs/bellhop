@@ -53,7 +53,7 @@ struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: model.enabled ? (model.axTrusted ? "bell.fill" : "bell.badge") : "bell.slash")
+        MenuBarIcon.label(model.enabled ? (model.axTrusted ? .active : .needsPermission) : .disabled)
             .onReceive(NotificationCenter.default.publisher(for: OpenSettings.notification)) { _ in
                 openWindow(id: "settings")
                 NSApp.activate(ignoringOtherApps: true)

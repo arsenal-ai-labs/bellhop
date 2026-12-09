@@ -1,6 +1,10 @@
-# BellHop
+<p align="center">
+  <img src="Resources/logo.png" width="180" alt="BellHop icon">
+</p>
 
-Per-app (and per-sender, per-keyword) notification sounds for macOS.
+<h1 align="center">BellHop</h1>
+
+<p align="center">Per-app, per-sender and per-keyword notification sounds for macOS.</p>
 
 macOS only lets you turn notification sounds on or off per app — every app shares one alert
 sound. BellHop is a menu bar app that watches Notification Center banners and plays the sound
@@ -37,6 +41,7 @@ Needs only the Xcode Command Line Tools (macOS 13+ target).
 bash scripts/build.sh          # -> build/BellHop.app
 bash scripts/build.sh test     # core unit tests
 bash scripts/build.sh install  # copy to ~/Applications and launch
+bash scripts/build.sh icon     # regenerate app/menu bar icons from scripts/icon/*.swift
 build/BellHop.app/Contents/MacOS/BellHop --snapshot /tmp/shots   # render UI to PNGs
 ```
 

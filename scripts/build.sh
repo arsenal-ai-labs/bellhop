@@ -3,6 +3,7 @@
 #   scripts/build.sh            # release build -> build/BellHop.app
 #   scripts/build.sh test       # run core unit tests
 #   scripts/build.sh install    # build + copy to ~/Applications and relaunch
+#   scripts/build.sh icon [palette]  # regenerate icon assets in Resources/ (default: aurora)
 # Env: SIGN_ID="<codesigning identity>" (default: "BellHop Dev" if present in keychain, else ad-hoc)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,6 +37,13 @@ if [[ "${1:-}" == "test" ]]; then
   exec "$OBJ/tests"
 fi
 
+if [[ "${1:-}" == "icon" ]]; then
+  # Regenerate Resources/AppIcon.icns, MenuBarIcon*.png and logo.png from scripts/icon/*.swift.
+  swiftc "${FLAGS[@]}" -O scripts/icon/*.swift -o "$OBJ/make_icon"
+  "$OBJ/make_icon" build "${2:-aurora}" Resources
+  exit 0
+fi
+
 build_core
 swiftc "${FLAGS[@]}" -O -parse-as-library -module-name BellHop -I "$OBJ" -L "$OBJ" -lBellHopCore \
   -framework ApplicationServices -framework AVFoundation -framework ServiceManagement \
@@ -46,7 +54,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$OBJ/BellHop" "$APP/Contents/MacOS/BellHop"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-if [[ -f Resources/AppIcon.icns ]]; then cp Resources/AppIcon.icns "$APP/Contents/Resources/"; fi
+for f in AppIcon.icns MenuBarIcon.png MenuBarIcon@2x.png; do
+  if [[ -f "Resources/$f" ]]; then cp "Resources/$f" "$APP/Contents/Resources/"; fi
+done
 
 if [[ -z "${SIGN_ID:-}" ]] && security find-identity -p codesigning 2>/dev/null | grep -q '"BellHop Dev"'; then
   SIGN_ID="BellHop Dev"

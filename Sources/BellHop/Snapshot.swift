@@ -42,6 +42,30 @@ enum Snapshot {
                 let menu = MenuContent().environmentObject(model).environmentObject(model.library)
                     .background(Color(nsColor: .windowBackgroundColor))
                 render(menu, size: NSSize(width: 320, height: 420), to: dir.appendingPathComponent("menu.png"), fit: true)
+                // Menu bar states on light/dark strips at 2x, and the bundle icon as Finder sees it.
+                let states: [(MenuBarIcon.State, String)] = [(.active, "active"), (.needsPermission, "needs-permission"), (.disabled, "disabled")]
+                let strip = NSImage(size: NSSize(width: 3 * 44 + 20, height: 2 * 36 + 10), flipped: false) { r in
+                    for (row, dark) in [false, true].enumerated() {
+                        (dark ? NSColor(white: 0.13, alpha: 1) : NSColor(white: 0.97, alpha: 1)).setFill()
+                        NSRect(x: 0, y: CGFloat(row) * 41, width: r.width, height: 36).fill()
+                        for (i, st) in states.enumerated() {
+                            guard let g = MenuBarIcon.image(st.0) else { continue }
+                            let tinted = NSImage(size: g.size, flipped: false) { gr in
+                                g.draw(in: gr); (dark ? NSColor.white : NSColor.black).set(); gr.fill(using: .sourceAtop); return true
+                            }
+                            tinted.draw(in: NSRect(x: 16 + CGFloat(i) * 46, y: CGFloat(row) * 41 + 9, width: 18, height: 18))
+                        }
+                    }
+                    return true
+                }
+                if let tiff = strip.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+                    try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("menubar-states.png"))
+                }
+                let icon = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+                icon.size = NSSize(width: 256, height: 256)
+                if let tiff = icon.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+                    try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("bundle-icon.png"))
+                }
                 print("Snapshots written to \(dir.path)")
                 exit(0)
             }

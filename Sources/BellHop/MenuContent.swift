@@ -8,7 +8,9 @@ struct MenuContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: "bell.fill").foregroundStyle(.tint)
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 22, height: 22)
                 Text("BellHop").font(.headline)
                 Spacer()
                 Toggle("", isOn: $model.enabled).toggleStyle(.switch).labelsHidden()
