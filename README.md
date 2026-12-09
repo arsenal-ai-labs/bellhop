@@ -63,3 +63,7 @@ Data: `~/Library/Application Support/BellHop/` (`rules.json`, `Sounds/`, `Builti
   `NotificationWatcher.isBanner` / `BannerParser`.
 - Only visible banners are detected (not ones hidden by Focus or delivered quietly).
 - Next: per-rule output device, quiet hours, app icon, AND/OR rule groups.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
