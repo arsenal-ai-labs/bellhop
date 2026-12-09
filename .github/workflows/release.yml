@@ -1,0 +1,67 @@
+name: Release
+
+# Push a version tag (e.g. `git tag v0.2.0 && git push origin v0.2.0`) to build, test and
+# publish a GitHub Release with a universal BellHop DMG.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0   # build number = commit count
+
+      - name: Use Xcode's SDK
+        run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: bash scripts/build.sh test
+
+      - name: Build DMG
+        run: VERSION="$TAG" bash scripts/build.sh dmg
+
+      - name: Write release notes
+        run: |
+          V="${TAG#v}"
+          SHA="$(cut -d' ' -f1 "build/BellHop-$V.dmg.sha256")"
+          cat > notes.md <<EOF
+          ## Install
+
+          1. Download **BellHop-$V.dmg** below, open it, and drag **BellHop** into **Applications**.
+          2. Open BellHop. macOS will say it can't verify the developer (BellHop isn't notarized yet).
+             Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to BellHop.
+          3. Click the 🔔 BellHop icon in the menu bar → **Grant Access…**, and enable BellHop under **Accessibility**.
+
+          Updating from an older version? Replace the app, then remove and re-add BellHop under
+          Accessibility (each build has a new signature, so macOS treats it as a new app).
+
+          Requires macOS 13 Ventura or later · Apple Silicon and Intel
+
+          SHA-256: \`$SHA\`
+          EOF
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${TAG#v}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "build/BellHop-$V.dmg" "build/BellHop-$V.dmg.sha256" --clobber
+          else
+            gh release create "$TAG" "build/BellHop-$V.dmg" "build/BellHop-$V.dmg.sha256" \
+              --title "BellHop $V" --notes-file notes.md
+          fi
