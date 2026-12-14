@@ -65,6 +65,8 @@ public struct Rule: Identifiable, Codable, Hashable, Sendable {
     public var app: String
     /// Matches the notification title — usually the sender, channel or conversation.
     public var sender: String
+    /// When true, `sender` is a case-insensitive regular expression instead of text/wildcards.
+    public var senderIsRegex: Bool
     /// Keywords searched in title + subtitle + body.
     public var keywords: [String]
     public var keywordMode: KeywordMode
@@ -80,7 +82,7 @@ public struct Rule: Identifiable, Codable, Hashable, Sendable {
     public var shortcutName: String
 
     public init(id: UUID = UUID(), name: String = "New Rule", enabled: Bool = true,
-                app: String = "", sender: String = "", keywords: [String] = [],
+                app: String = "", sender: String = "", senderIsRegex: Bool = false, keywords: [String] = [],
                 keywordMode: KeywordMode = .any, excludeKeywords: [String] = [],
                 action: RuleAction = .playSound, soundID: String = "builtin:Chime",
                 volume: Double = 1.0, voice: String = "", shortcutName: String = "") {
@@ -89,6 +91,7 @@ public struct Rule: Identifiable, Codable, Hashable, Sendable {
         self.enabled = enabled
         self.app = app
         self.sender = sender
+        self.senderIsRegex = senderIsRegex
         self.keywords = keywords
         self.keywordMode = keywordMode
         self.excludeKeywords = excludeKeywords
@@ -108,6 +111,7 @@ public struct Rule: Identifiable, Codable, Hashable, Sendable {
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? d.enabled
         app = try c.decodeIfPresent(String.self, forKey: .app) ?? ""
         sender = try c.decodeIfPresent(String.self, forKey: .sender) ?? ""
+        senderIsRegex = try c.decodeIfPresent(Bool.self, forKey: .senderIsRegex) ?? false
         keywords = try c.decodeIfPresent([String].self, forKey: .keywords) ?? []
         keywordMode = try c.decodeIfPresent(KeywordMode.self, forKey: .keywordMode) ?? .any
         excludeKeywords = try c.decodeIfPresent([String].self, forKey: .excludeKeywords) ?? []

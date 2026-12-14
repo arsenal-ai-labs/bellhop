@@ -71,7 +71,7 @@ struct RulesView: View {
     private func summary(_ r: Rule) -> String {
         var parts: [String] = []
         parts.append(r.app.isEmpty ? "Any app" : r.app)
-        if !r.sender.isEmpty { parts.append("from \(r.sender)") }
+        if !r.sender.isEmpty { parts.append(r.senderIsRegex ? "from /\(r.sender)/" : "from \(r.sender)") }
         if !r.keywords.isEmpty { parts.append("“\(r.keywords.joined(separator: ", "))”") }
         return parts.joined(separator: " · ")
     }
@@ -101,7 +101,27 @@ struct RuleEditor: View {
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                 }
-                TextField("title / sender / channel", text: $rule.sender, prompt: Text("Anyone (e.g. Jane, #prod-*)"))
+                LabeledContent("title / sender / channel") {
+                    HStack {
+                        TextField("", text: $rule.sender,
+                                  prompt: Text(rule.senderIsRegex ? "e.g. ^(Jane|John)\\b|#prod-" : "Anyone (e.g. Jane, #prod-*)"))
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .font(rule.senderIsRegex ? .body.monospaced() : .body)
+                        Toggle("Regex", isOn: $rule.senderIsRegex)
+                            .toggleStyle(.checkbox)
+                            .help("Treat this field as a regular expression")
+                    }
+                }
+                if rule.senderIsRegex {
+                    if let err = RuleMatcher.regexError(rule.sender) {
+                        Label(err, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption).foregroundStyle(.orange)
+                    } else {
+                        Text("Case-insensitive, matched anywhere in the title or subtitle. Use | for several senders, ^…$ to match the whole title.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 TextField("contains", text: listBinding(\.keywords), prompt: Text("keywords, comma separated"))
                 if rule.keywords.count > 1 {
                     Picker("match", selection: $rule.keywordMode) {

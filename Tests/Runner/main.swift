@@ -19,6 +19,9 @@ func XCTAssertFalse(_ v: @autoclosure () -> Bool, _ m: String = "", file: Static
 func XCTAssertNil<T>(_ v: @autoclosure () -> T?, _ m: String = "", file: StaticString = #filePath, line: UInt = #line) {
     if let x = v() { fail("expected nil, got \(x) \(m)", file, line) }
 }
+func XCTAssertNotNil<T>(_ v: @autoclosure () -> T?, _ m: String = "", file: StaticString = #filePath, line: UInt = #line) {
+    if v() == nil { fail("expected non-nil \(m)", file, line) }
+}
 func XCTAssertEqual<T: Equatable>(_ a: @autoclosure () -> T, _ b: @autoclosure () -> T, _ m: String = "",
                                   file: StaticString = #filePath, line: UInt = #line) {
     let x = a(), y = b()

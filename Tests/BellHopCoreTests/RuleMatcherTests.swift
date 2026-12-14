@@ -2,6 +2,7 @@
 import XCTest
 #endif
 import BellHopCore
+import Foundation
 
 final class RuleMatcherTests: XCTestCase {
     let slackProd = CapturedNotification(appName: "Slack", bundleID: "com.tinyspeck.slackmacgap",
@@ -27,6 +28,29 @@ final class RuleMatcherTests: XCTestCase {
         XCTAssertFalse(RuleMatcher.matches(Rule(keywords: ["deploy", "nope"], keywordMode: .all), slackProd))
         XCTAssertTrue(RuleMatcher.matches(Rule(keywords: ["deploy", "api-*"], keywordMode: .all), slackProd))
         XCTAssertFalse(RuleMatcher.matches(Rule(keywords: ["deploy"], excludeKeywords: ["failed"]), slackProd))
+    }
+
+    func testSenderRegex() {
+        let multi = Rule(sender: "^(jane doe|john)$", senderIsRegex: true)
+        XCTAssertTrue(RuleMatcher.matches(multi, slackDM))
+        XCTAssertFalse(RuleMatcher.matches(multi, slackProd))
+        let jane2 = CapturedNotification(appName: "Slack", title: "Jane Doe (2)", body: "x")
+        XCTAssertFalse(RuleMatcher.matches(multi, jane2))          // anchored: whole title only
+        XCTAssertTrue(RuleMatcher.matches(Rule(sender: "jane|#prod-", senderIsRegex: true), slackProd))
+        XCTAssertTrue(RuleMatcher.matches(Rule(sender: #"#prod-\w+"#, senderIsRegex: true), slackProd))
+        // Regex mode doesn't treat * as a wildcard; invalid patterns never match.
+        XCTAssertFalse(RuleMatcher.matches(Rule(sender: "(", senderIsRegex: true), slackDM))
+        XCTAssertNotNil(RuleMatcher.regexError("("))
+        XCTAssertNil(RuleMatcher.regexError("^a|b$"))
+    }
+
+    func testRegexFieldDecodesWithDefault() {
+        let old = #"{"name":"x","sender":"Jane"}"#
+        let r = try! JSONDecoder().decode(Rule.self, from: Data(old.utf8))
+        XCTAssertFalse(r.senderIsRegex)
+        var re = r; re.senderIsRegex = true
+        let round = try! JSONDecoder().decode(Rule.self, from: JSONEncoder().encode(re))
+        XCTAssertTrue(round.senderIsRegex)
     }
 
     func testDisabledNeverMatches() {

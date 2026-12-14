@@ -34,7 +34,14 @@ enum Snapshot {
             do {
                 for (tab, name) in [(SettingsTab.rules, "rules"), (.sounds, "sounds"), (.activity, "activity"), (.general, "general")] {
                     model.selectedTab = tab
-                    if tab == .rules { model.selectedRuleID = model.rules.dropFirst().first?.id }
+                    if tab == .rules {
+                        // Show the regex sender UI on a throwaway rule (not saved: snapshot exits before any write matters).
+                        var demo = Rule(name: "Team leads", app: "Slack", sender: "^(Jane Doe|John Smith)$", senderIsRegex: true,
+                                        soundID: "builtin:Marimba")
+                        demo.id = UUID()
+                        model.snapshotRules([demo] + model.rules)
+                        model.selectedRuleID = demo.id
+                    }
                     let view = SettingsView().environmentObject(model).environmentObject(model.library)
                         .frame(width: 900, height: 600)
                     render(view, size: NSSize(width: 900, height: 600), to: dir.appendingPathComponent("\(name).png"))

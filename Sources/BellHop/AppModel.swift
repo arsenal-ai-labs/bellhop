@@ -125,6 +125,13 @@ final class AppModel: ObservableObject {
 
     func clearLog() { log.removeAll() }
 
+    /// Replace rules in memory without saving (snapshot mode only).
+    func snapshotRules(_ r: [Rule]) {
+        loading = true
+        rules = r
+        loading = false
+    }
+
     func recordForSnapshot(_ n: CapturedNotification) {
         let all = rules.map { r -> Rule in var r = r; r.enabled = true; return r }
         let rule = RuleMatcher.bestMatch(all, for: n)

@@ -23,7 +23,10 @@ public enum RuleMatcher {
 
         let sender = rule.sender.trimmingCharacters(in: .whitespaces)
         if !sender.isEmpty {
-            if !(wildcardMatch(sender, n.title) || wildcardMatch(sender, n.subtitle)) { return false }
+            let match: (String) -> Bool = rule.senderIsRegex
+                ? { regexMatch(sender, $0) }
+                : { wildcardMatch(sender, $0) }
+            if !(match(n.title) || match(n.subtitle)) { return false }
         }
 
         let text = n.fullText
@@ -50,7 +53,8 @@ public enum RuleMatcher {
         if !kws.isEmpty { s += 20 + (rule.keywordMode == .all ? kws.count * 2 : 1) }
         if !cleaned(rule.excludeKeywords).isEmpty { s += 5 }
         // Wildcards are less specific than literal text.
-        if (rule.app + rule.sender + kws.joined()).contains("*") { s -= 1 }
+        // Wildcards and regexes are less specific than literal text.
+        if (rule.app + (rule.senderIsRegex ? "" : rule.sender) + kws.joined()).contains("*") || rule.senderIsRegex { s -= 1 }
         return s
     }
 
@@ -62,6 +66,31 @@ public enum RuleMatcher {
             if best == nil || s > best!.score { best = (r, s) }
         }
         return best?.rule
+    }
+
+    // MARK: - Regex
+
+    private static let regexCache = NSCache<NSString, NSRegularExpression>()
+
+    private static func compiled(_ pattern: String) -> NSRegularExpression? {
+        if let r = regexCache.object(forKey: pattern as NSString) { return r }
+        guard let r = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+        regexCache.setObject(r, forKey: pattern as NSString)
+        return r
+    }
+
+    /// Case-insensitive regex search anywhere in `value`. Invalid patterns never match.
+    public static func regexMatch(_ pattern: String, _ value: String) -> Bool {
+        guard !value.isEmpty, let r = compiled(pattern) else { return false }
+        return r.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)) != nil
+    }
+
+    /// Human-readable error for an invalid pattern, or nil when it compiles.
+    public static func regexError(_ pattern: String) -> String? {
+        let p = pattern.trimmingCharacters(in: .whitespaces)
+        if p.isEmpty { return nil }
+        do { _ = try NSRegularExpression(pattern: p, options: [.caseInsensitive]); return nil }
+        catch { return "Invalid regular expression" }
     }
 
     // MARK: - Helpers
